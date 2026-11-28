@@ -30,10 +30,11 @@ input:focus{outline:2px solid var(--hot);border-color:transparent}
 #onPlayers li{background:rgba(0,0,0,.3);border:1px solid var(--edge);border-radius:999px;padding:5px 12px;font-weight:800;font-size:14px}
 #onStatus{text-align:center;color:var(--hot2);font-weight:800;min-height:20px;margin-top:10px;font-size:14px}
 #onStatus.err{color:var(--bad)}
-#rotate{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(10,20,34,.94);text-align:center;padding:24px;font-weight:800}
+#rotate,#fsAsk{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(10,20,34,.94);text-align:center;padding:24px;font-weight:800}
 #rotate .ph{width:46px;height:80px;border:4px solid #fff;border-radius:10px;animation:tilt 1.8s ease-in-out infinite}
-#rotate p{margin:0;font-size:20px}#rotate small{opacity:.7;font-weight:600}
-#rotate button{margin-top:8px;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:9px 18px;font:inherit;font-size:14px}
+#rotate p,#fsAsk p{margin:0;font-size:20px}#rotate small,#fsAsk small{opacity:.7;font-weight:600;max-width:340px}
+#rotate button,#fsAsk button{margin-top:8px;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:9px 18px;font:inherit;font-size:14px}
+#fsAsk{z-index:60}#fsAsk.on{display:flex}#fsAsk.on~#rotate{display:none!important}#fsAsk .row{display:flex;gap:10px}#fsAsk .yes{background:#e8741c;border-color:#e8741c}
 @keyframes tilt{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
 @keyframes fadeout{to{opacity:0}}
 @media (orientation:portrait){body.touch:not(.portraitOk) #rotate{display:flex}
@@ -120,7 +121,10 @@ kbd{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);borde
   .big{padding:8px;font-size:20px;margin-top:10px}.big.alt{font-size:16px;margin-top:6px}
   #end h2{font-size:28px}#end td{padding:3px 6px}
 }
-body.touch #cards{bottom:auto;top:8px;max-width:60vw}
+body.touch #cards{bottom:auto;top:8px;gap:5px}
+@media (orientation:landscape){body.touch #cards{left:125px;right:125px;transform:none;max-width:none}}
+body.touch #feed{top:58px;font-size:12px}
+body.touch .card .sw{width:16px;height:16px}body.touch .card .nm span{display:none}
 body.touch .card{padding:3px 8px;min-width:0}
 body.touch .card .sw{width:16px;height:16px}
 body.touch .card .nm{font-size:11px}body.touch .card .meta{font-size:10px}
@@ -183,6 +187,7 @@ body.touch .tag{font-size:10px}
     <button class="big alt display" id="btnOnBack">BACK</button>
   </div>
 </div>
+<div id="fsAsk"><p id="fsQ">Play fullscreen?</p><small id="fsTip">Hides the browser bars and turns the game sideways.</small><div class="row"><button class="yes" id="fsYes">Go fullscreen</button><button id="fsNo">No thanks</button></div></div>
 <div id="rotate"><div class="ph"></div><p>Turn your phone sideways</p><small id="rotTip">Fuse Brawl plays best in landscape</small><button id="btnRotate" style="display:none">Rotate for me</button><button id="btnPortrait">Play upright anyway</button></div>
 
 <div id="pause" class="screen">
@@ -2166,7 +2171,7 @@ function startMatch() {
   game.state = 'countdown'; game.countT = 3.6;
   if (net.mode === 'host') { net.inMatch = true; net.ev = []; net.broadcast(net.startMsg()); }
   ['#menu', '#end', '#pause', '#online'].forEach(s => $(s).classList.remove('on'));
-  document.body.classList.add('playing'); goFullscreen();
+  document.body.classList.add('playing'); if (fsWanted) goFullscreen();
   $('#touch').classList.toggle('on', isTouch);
   buildCards();
   flashSub(world.name, 2.5, true);
@@ -2181,6 +2186,7 @@ function toMenu() {
   if (net.mode) net.showLobby();
   startDemo();
 }
+let fsWanted = false;
 function goFullscreen() { // phones: hide browser chrome and prefer landscape (silently ignored where unsupported, e.g. iPhone Safari)
   if (!isTouch || document.fullscreenElement) return;
   try {
@@ -2648,7 +2654,7 @@ $('#onName').value = store.get('name', '');
 $('#btnOnline').onclick = () => { sfx.init(); $('#menu').classList.remove('on'); $('#online').classList.add('on'); if (!net.mode) net.status(''); };
 $('#btnOnBack').onclick = () => { if (net.mode) { net.leave(); return; } $('#online').classList.remove('on'); $('#menu').classList.add('on'); };
 $('#btnHost').onclick = () => { sfx.init(); if (!net.mode) net.host(); };
-$('#btnJoin').onclick = () => { sfx.init(); goFullscreen(); net.join($('#onCode').value); };
+$('#btnJoin').onclick = () => { sfx.init(); if (fsWanted) goFullscreen(); net.join($('#onCode').value); };
 $('#onCode').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('#btnJoin').click(); });
 $('#onName').addEventListener('keydown', e => e.stopPropagation());
 $('#btnOnStart').onclick = () => { if (net.mode === 'host') startMatch(); };
@@ -2660,7 +2666,18 @@ window.FB = { step, DT, startDemo, renderer, scene, camera, game, THREE, startMa
 $('#btnPortrait').onclick = () => document.body.classList.add('portraitOk');
 // Android Chrome can go fullscreen + lock landscape from a tap; iPhone browsers (all WebKit) cannot,
 // so there the only fix is the phone's own rotation, which Portrait Orientation Lock blocks
-if (document.documentElement.requestFullscreen && screen.orientation?.lock) { $('#btnRotate').style.display = ''; $('#btnRotate').onclick = goFullscreen; }
+// ask once per visit on phones; the player can refuse
+const canFs = !!document.documentElement.requestFullscreen;
+if (isTouch && !navigator.standalone && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) {
+  if (!canFs) { // iPhone: no fullscreen for web pages; the home-screen shortcut is the only way
+    $('#fsQ').textContent = 'Want it fullscreen?'; $('#fsTip').textContent = 'Tap Share, then Add to Home Screen. It opens like an app, without browser bars.';
+    $('#fsYes').textContent = 'Got it'; $('#fsNo').style.display = 'none';
+  }
+  $('#fsAsk').classList.add('on');
+  $('#fsYes').onclick = () => { sfx.init(); $('#fsAsk').classList.remove('on'); if (canFs) { fsWanted = true; goFullscreen(); } };
+  $('#fsNo').onclick = () => $('#fsAsk').classList.remove('on');
+}
+if (document.documentElement.requestFullscreen && screen.orientation?.lock) { $('#btnRotate').style.display = ''; $('#btnRotate').onclick = () => { fsWanted = true; goFullscreen(); }; }
 else $('#rotTip').textContent = 'Not turning? Switch off Portrait Orientation Lock in Control Center';
 startDemo();
 // pre-build every bomb / power-up shader once and keep a reference so three.js never frees the
