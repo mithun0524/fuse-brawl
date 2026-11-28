@@ -121,6 +121,13 @@ kbd{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);borde
   .big{padding:8px;font-size:20px;margin-top:10px}.big.alt{font-size:16px;margin-top:6px}
   #end h2{font-size:28px}#end td{padding:3px 6px}
 }
+@media (max-height:520px) and (orientation:landscape){ /* phone landscape: logo + buttons left, options right */
+  #menu .panel{display:grid;grid-template-columns:220px 1fr;grid-template-rows:auto auto auto 1fr auto;column-gap:22px;max-width:760px;align-items:start}
+  #menu h1.logo{grid-column:1;grid-row:1;font-size:40px;margin:8px 0 4px}
+  #menu #opts{grid-column:2;grid-row:1/5;display:block}
+  #menu #btnPlay{grid-column:1;grid-row:2}#menu #btnOnline{grid-column:1;grid-row:3}
+  #menu .ttip,#menu .keys{grid-column:1/-1;grid-row:5;margin-top:8px;font-size:12px}
+}
 body.touch #cards{bottom:auto;top:8px;gap:5px}
 @media (orientation:landscape){body.touch #cards{left:125px;right:125px;transform:none;max-width:none}}
 body.touch #feed{top:58px;font-size:12px}
