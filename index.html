@@ -183,7 +183,7 @@ body.touch .tag{font-size:10px}
     <button class="big alt display" id="btnOnBack">BACK</button>
   </div>
 </div>
-<div id="rotate"><div class="ph"></div><p>Turn your phone sideways</p><small>Fuse Brawl plays best in landscape</small><button id="btnPortrait">Play upright anyway</button></div>
+<div id="rotate"><div class="ph"></div><p>Turn your phone sideways</p><small id="rotTip">Fuse Brawl plays best in landscape</small><button id="btnRotate" style="display:none">Rotate for me</button><button id="btnPortrait">Play upright anyway</button></div>
 
 <div id="pause" class="screen">
   <div class="panel" style="max-width:380px;text-align:center">
@@ -2658,6 +2658,10 @@ addEventListener('beforeunload', () => net.leave(true));
 window.FB = { step, DT, startDemo, renderer, scene, camera, game, THREE, startMatch, toMenu, net, get world() { return world; }, spawnPowerup, explode };
 
 $('#btnPortrait').onclick = () => document.body.classList.add('portraitOk');
+// Android Chrome can go fullscreen + lock landscape from a tap; iPhone browsers (all WebKit) cannot,
+// so there the only fix is the phone's own rotation, which Portrait Orientation Lock blocks
+if (document.documentElement.requestFullscreen && screen.orientation?.lock) { $('#btnRotate').style.display = ''; $('#btnRotate').onclick = goFullscreen; }
+else $('#rotTip').textContent = 'Not turning? Switch off Portrait Orientation Lock in Control Center';
 startDemo();
 // pre-build every bomb / power-up shader once and keep a reference so three.js never frees the
 // program: a mid-match compile froze the game for ~0.2 s whenever a new bomb type first appeared
